@@ -1,0 +1,88 @@
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+spring:
+  application:
+    name: hookrelay
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/hookrelay}
+    username: ${DATABASE_USER:hookrelay}
+    password: ${DATABASE_PASSWORD:hookrelay}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:8}
+      minimum-idle: 1
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:hookrelay}
+    password: ${RABBITMQ_PASSWORD:hookrelay}
+    listener:
+      simple:
+        prefetch: 8
+        concurrency: ${WORKER_CONCURRENCY:2}
+        max-concurrency: ${WORKER_MAX_CONCURRENCY:4}
+        default-requeue-rejected: false
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      role: ${hookrelay.role}
+
+hookrelay:
+  role: ${HOOKRELAY_ROLE:all}
+  ssrf:
+    allow-private: ${HOOKRELAY_SSRF_ALLOW_PRIVATE:false}
+  delivery:
+    max-attempts: ${HOOKRELAY_MAX_ATTEMPTS:5}
+    base-delay-ms: ${HOOKRELAY_BASE_DELAY_MS:1000}
+    max-delay-ms: ${HOOKRELAY_MAX_DELAY_MS:60000}
+    connect-timeout-ms: ${HOOKRELAY_CONNECT_TIMEOUT_MS:2000}
+    read-timeout-ms: ${HOOKRELAY_READ_TIMEOUT_MS:5000}
+    timestamp-tolerance-seconds: 300
+    stuck-delivering-ms: ${HOOKRELAY_STUCK_DELIVERING_MS:30000}
+  demo:
+    enabled: ${HOOKRELAY_DEMO_ENABLED:true}
+    sink-url: ${HOOKRELAY_DEMO_SINK_URL:http://localhost:8090/hooks}
+    rate-limit-per-minute: ${HOOKRELAY_DEMO_RATE_LIMIT:40}
+  outbox:
+    poll-ms: 400
+  retry:
+    poll-ms: 400
+
+springdoc:
+  api-docs:
+    path: /v1/openapi
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+logging:
+  level:
+    root: INFO
+    me.agustinrh.hookrelay: INFO

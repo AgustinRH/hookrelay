@@ -1,0 +1,31 @@
+# Build
+target/
+**/target/
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+*.class
+*.jar
+*.war
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+
+# Env and secrets
+.env
+.env.*
+!.env.example
+
+# Logs and OS
+*.log
+.DS_Store
+
+# Test / coverage
+.mvn/wrapper/maven-wrapper.jar
+coverage/

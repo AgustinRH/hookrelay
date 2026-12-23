@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: hookrelay-secrets
+type: Opaque
+stringData:
+  DATABASE_PASSWORD: {{ .Values.postgres.password | quote }}
+  RABBITMQ_PASSWORD: {{ .Values.rabbitmq.password | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hookrelay-config
+data:
+  DATABASE_URL: jdbc:postgresql://postgres:5432/hookrelay
+  DATABASE_USER: hookrelay
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_USER: hookrelay
+  HOOKRELAY_DEMO_SINK_URL: http://sink:8090/hooks
+  HOOKRELAY_DEMO_ENABLED: {{ .Values.demo.enabled | quote }}
+  HOOKRELAY_SSRF_ALLOW_PRIVATE: {{ .Values.demo.allowPrivateTargets | quote }}

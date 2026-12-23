@@ -1,0 +1,48 @@
+image:
+  registry: ghcr.io/agustinrh
+  pullPolicy: Always
+  api: hookrelay-api:latest
+  worker: hookrelay-worker:latest
+  sink: hookrelay-sink:latest
+  dashboard: hookrelay-dashboard:latest
+
+postgres:
+  password: hookrelay
+  storage: 1Gi
+
+rabbitmq:
+  password: hookrelay
+
+demo:
+  enabled: true
+  allowPrivateTargets: true
+
+resources:
+  api:
+    requests: { cpu: 50m, memory: 192Mi }
+    limits: { cpu: 400m, memory: 320Mi }
+  worker:
+    requests: { cpu: 50m, memory: 192Mi }
+    limits: { cpu: 400m, memory: 320Mi }
+  sink:
+    requests: { cpu: 25m, memory: 96Mi }
+    limits: { cpu: 200m, memory: 160Mi }
+  dashboard:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { cpu: 100m, memory: 64Mi }
+  postgres:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 300m, memory: 256Mi }
+  rabbitmq:
+    requests: { cpu: 40m, memory: 128Mi }
+    limits: { cpu: 250m, memory: 192Mi }
+
+dashboard:
+  serviceType: NodePort
+  nodePort: 30080
+
+autoscaling:
+  worker:
+    minReplicas: 1
+    maxReplicas: 2
+    targetCPUUtilizationPercentage: 70
