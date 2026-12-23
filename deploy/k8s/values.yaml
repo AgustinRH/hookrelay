@@ -19,23 +19,23 @@ demo:
 
 resources:
   api:
-    requests: { cpu: 50m, memory: 192Mi }
-    limits: { cpu: 400m, memory: 320Mi }
+    requests: { cpu: 80m, memory: 256Mi }
+    limits: { cpu: 700m, memory: 512Mi }
   worker:
-    requests: { cpu: 50m, memory: 192Mi }
-    limits: { cpu: 400m, memory: 320Mi }
+    requests: { cpu: 80m, memory: 256Mi }
+    limits: { cpu: 700m, memory: 512Mi }
   sink:
-    requests: { cpu: 25m, memory: 96Mi }
-    limits: { cpu: 200m, memory: 160Mi }
+    requests: { cpu: 40m, memory: 96Mi }
+    limits: { cpu: 400m, memory: 160Mi }
   dashboard:
     requests: { cpu: 10m, memory: 32Mi }
     limits: { cpu: 100m, memory: 64Mi }
   postgres:
     requests: { cpu: 50m, memory: 128Mi }
-    limits: { cpu: 300m, memory: 256Mi }
+    limits: { cpu: 500m, memory: 256Mi }
   rabbitmq:
-    requests: { cpu: 40m, memory: 128Mi }
-    limits: { cpu: 250m, memory: 192Mi }
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 256Mi }
 
 dashboard:
   serviceType: NodePort

@@ -21,6 +21,7 @@ spec:
         prometheus.io/path: /actuator/prometheus
         prometheus.io/port: "{{ $svc.port }}"
     spec:
+      enableServiceLinks: false
       containers:
         - name: {{ $svc.name }}
           image: {{ $.Values.image.registry }}/{{ $svc.image }}
@@ -47,6 +48,12 @@ spec:
           envFrom:
             - configMapRef:
                 name: hookrelay-config
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: {{ $svc.port }}
+            failureThreshold: 36
+            periodSeconds: 5
           readinessProbe:
             httpGet:
               path: /actuator/health/readiness
@@ -56,7 +63,6 @@ spec:
             httpGet:
               path: /actuator/health/liveness
               port: {{ $svc.port }}
-            initialDelaySeconds: 25
             periodSeconds: 10
           resources:
             {{- toYaml $svc.resources | nindent 12 }}
@@ -87,6 +93,7 @@ spec:
       labels:
         app: sink
     spec:
+      enableServiceLinks: false
       containers:
         - name: sink
           image: {{ .Values.image.registry }}/{{ .Values.image.sink }}
@@ -96,6 +103,12 @@ spec:
           env:
             - name: JAVA_OPTS
               value: "-XX:MaxRAMPercentage=70.0 -XX:+UseSerialGC"
+          startupProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8090
+            failureThreshold: 36
+            periodSeconds: 5
           readinessProbe:
             httpGet:
               path: /actuator/health
@@ -104,7 +117,7 @@ spec:
             httpGet:
               path: /actuator/health
               port: 8090
-            initialDelaySeconds: 20
+            periodSeconds: 10
           resources:
             {{- toYaml .Values.resources.sink | nindent 12 }}
 ---
@@ -132,6 +145,7 @@ spec:
       labels:
         app: dashboard
     spec:
+      enableServiceLinks: false
       containers:
         - name: dashboard
           image: {{ .Values.image.registry }}/{{ .Values.image.dashboard }}

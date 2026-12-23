@@ -15,6 +15,7 @@ data:
   DATABASE_URL: jdbc:postgresql://postgres:5432/hookrelay
   DATABASE_USER: hookrelay
   RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: "5672"
   RABBITMQ_USER: hookrelay
   HOOKRELAY_DEMO_SINK_URL: http://sink:8090/hooks
   HOOKRELAY_DEMO_ENABLED: {{ .Values.demo.enabled | quote }}

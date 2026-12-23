@@ -44,9 +44,11 @@ public class SinkController {
                 signature,
                 valid,
                 payload.length() > 500 ? payload.substring(0, 500) : payload);
-        receipts.add(0, receipt);
-        while (receipts.size() > 30) {
-            receipts.remove(receipts.size() - 1);
+        synchronized (receipts) {
+            receipts.add(0, receipt);
+            while (receipts.size() > 30) {
+                receipts.remove(receipts.size() - 1);
+            }
         }
 
         return switch (current.mode()) {

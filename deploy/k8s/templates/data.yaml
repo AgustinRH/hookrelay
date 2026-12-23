@@ -23,9 +23,22 @@ spec:
       labels:
         app: postgres
     spec:
+      enableServiceLinks: false
+      securityContext:
+        fsGroup: 70
+        # The default containerd AppArmor profile denies signals between Postgres
+        # processes, so initdb cannot stop the temporary server and recovery stalls.
+        appArmorProfile:
+          type: Unconfined
       containers:
         - name: postgres
           image: postgres:16-alpine
+          # Skip the image entrypoint's gosu hop; it can stall under a tight CPU quota.
+          command: ["docker-entrypoint.sh", "postgres"]
+          securityContext:
+            runAsUser: 70
+            runAsGroup: 70
+            runAsNonRoot: true
           ports:
             - containerPort: 5432
           env:
@@ -38,10 +51,19 @@ spec:
                 secretKeyRef:
                   name: hookrelay-secrets
                   key: DATABASE_PASSWORD
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
           readinessProbe:
             exec:
               command: ["pg_isready", "-U", "hookrelay", "-d", "hookrelay"]
             periodSeconds: 5
+            timeoutSeconds: 3
+          startupProbe:
+            exec:
+              command: ["pg_isready", "-U", "hookrelay", "-d", "hookrelay"]
+            failureThreshold: 60
+            periodSeconds: 5
+            timeoutSeconds: 3
           resources:
             {{- toYaml .Values.resources.postgres | nindent 12 }}
           volumeMounts:
@@ -80,9 +102,22 @@ spec:
       labels:
         app: rabbitmq
     spec:
+      enableServiceLinks: false
       containers:
         - name: rabbitmq
           image: rabbitmq:3.13-alpine
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -e
+              mkdir -p /var/lib/rabbitmq
+              chown -R rabbitmq:rabbitmq /var/lib/rabbitmq
+              chmod 700 /var/lib/rabbitmq
+              if [ -f /var/lib/rabbitmq/.erlang.cookie ]; then
+                chown rabbitmq:rabbitmq /var/lib/rabbitmq/.erlang.cookie
+                chmod 600 /var/lib/rabbitmq/.erlang.cookie
+              fi
+              exec docker-entrypoint.sh rabbitmq-server
           ports:
             - containerPort: 5672
           env:
@@ -97,5 +132,12 @@ spec:
             exec:
               command: ["rabbitmq-diagnostics", "-q", "ping"]
             periodSeconds: 10
+            timeoutSeconds: 8
+          startupProbe:
+            exec:
+              command: ["rabbitmq-diagnostics", "-q", "ping"]
+            failureThreshold: 30
+            periodSeconds: 5
+            timeoutSeconds: 8
           resources:
             {{- toYaml .Values.resources.rabbitmq | nindent 12 }}
