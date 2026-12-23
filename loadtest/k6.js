@@ -27,6 +27,15 @@ const BASE = __ENV.BASE_URL || "http://localhost:8080";
 export function setup() {
   const session = http.post(`${BASE}/v1/demo/sessions`);
   check(session, { "demo session created": (res) => res.status === 201 });
+  const sink = __ENV.SINK_URL;
+  if (sink) {
+    const registered = http.post(
+      `${sink.replace(/\/$/, "")}/control`,
+      JSON.stringify({ secret: session.json("signingSecret"), mode: "OK", delayMs: 0 }),
+      { headers: { "Content-Type": "application/json" } },
+    );
+    check(registered, { "sink secret registered": (res) => res.status === 200 });
+  }
   return { apiKey: session.json("apiKey") };
 }
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, Attempt, DeliveryDetail, DeliverySummary, DemoSession, MetricsSummary, Receipt, SinkControl } from "./api";
 
 const MODES: SinkControl["mode"][] = ["OK", "FAIL", "RATE_LIMIT", "TIMEOUT", "SLOW"];
@@ -12,6 +12,7 @@ export default function App() {
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const sessionEpoch = useRef(0);
 
   const refresh = useCallback(async (apiKey: string, selectedId?: string) => {
     const [nextDeliveries, nextMetrics, nextSink, nextReceipts] = await Promise.all([
@@ -30,18 +31,18 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
+    const epoch = ++sessionEpoch.current;
     api.createSession()
       .then(async (created) => {
-        if (cancelled) return;
-        setSession(created);
+        if (epoch !== sessionEpoch.current) return;
         await api.updateSink({ secret: created.signingSecret, mode: "OK", delayMs: 0 });
+        if (epoch !== sessionEpoch.current) return;
+        setSession(created);
         await refresh(created.apiKey);
       })
-      .catch((err: Error) => setError(err.message));
-    return () => {
-      cancelled = true;
-    };
+      .catch((err: Error) => {
+        if (epoch === sessionEpoch.current) setError(err.message);
+      });
   }, [refresh]);
 
   useEffect(() => {
@@ -53,6 +54,8 @@ export default function App() {
   }, [session, selected?.delivery.id, refresh]);
 
   const latestAttempt: Attempt | undefined = selected?.attempts.at(-1);
+  const sessionEventIds = useMemo(() => new Set(deliveries.map((delivery) => delivery.eventId)), [deliveries]);
+  const sessionReceipt = receipts.find((receipt) => receipt.eventId != null && sessionEventIds.has(receipt.eventId));
 
   const successPct = useMemo(() => {
     if (!metrics) return "—";
@@ -138,7 +141,7 @@ export default function App() {
         </div>
         <p className="hint">
           Current sink mode: <strong>{sink?.mode ?? "…"}</strong>
-          {receipts[0] ? ` · last signature ${receipts[0].signatureValid ? "valid" : "invalid"}` : ""}
+          {sessionReceipt ? ` · last signature ${sessionReceipt.signatureValid ? "valid" : "invalid"}` : ""}
         </p>
       </section>
 

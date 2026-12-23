@@ -106,6 +106,8 @@ k6 run loadtest/k6.js
 bash loadtest/chaos.sh
 ```
 
+Point `BASE_URL` at the API. Set `SINK_URL` to the demo sink origin when the run should register its signing secret, for example `SINK_URL=http://localhost:8090`.
+
 `loadtest/chaos.sh` accepts a burst of events, kills the worker, restarts it, and waits until every delivery is `SUCCEEDED` or `DLQ`.
 
 ### k6 results

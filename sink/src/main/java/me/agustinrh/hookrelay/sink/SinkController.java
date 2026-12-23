@@ -2,9 +2,10 @@ package me.agustinrh.hookrelay.sink;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedHashMap;
+import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
@@ -20,7 +21,10 @@ import org.springframework.web.bind.annotation.RestController;
 @CrossOrigin
 public class SinkController {
 
+    private static final int MAX_SECRETS = 64;
+
     private final AtomicReference<Control> control = new AtomicReference<>(Control.defaults());
+    private final Deque<String> secrets = new ArrayDeque<>();
     private final List<Receipt> receipts = Collections.synchronizedList(new ArrayList<>());
 
     @PostMapping("/hooks")
@@ -34,7 +38,7 @@ public class SinkController {
         String signature = request.getHeader("X-HookRelay-Signature");
         String timestamp = request.getHeader("X-HookRelay-Timestamp");
         String eventId = request.getHeader("X-HookRelay-Event-Id");
-        boolean valid = HmacVerifier.verify(current.secret(), timestamp, eventId, payload, signature, 300);
+        boolean valid = signatureMatches(timestamp, eventId, payload, signature);
 
         Receipt receipt = new Receipt(
                 Instant.now().toString(),
@@ -73,7 +77,8 @@ public class SinkController {
 
     @GetMapping("/control")
     public Control getControl() {
-        return control.get();
+        Control current = control.get();
+        return new Control(current.mode(), current.delayMs(), "");
     }
 
     @PostMapping("/control")
@@ -82,7 +87,10 @@ public class SinkController {
         Control next = new Control(
                 incoming.mode() == null ? current.mode() : incoming.mode().toUpperCase(),
                 incoming.delayMs() < 0 ? current.delayMs() : incoming.delayMs(),
-                incoming.secret() == null ? current.secret() : incoming.secret());
+                "");
+        if (incoming.secret() != null && !incoming.secret().isBlank()) {
+            remember(incoming.secret());
+        }
         control.set(next);
         return next;
     }
@@ -90,6 +98,27 @@ public class SinkController {
     @GetMapping("/healthz")
     public Map<String, String> health() {
         return Map.of("status", "ok");
+    }
+
+    private void remember(String secret) {
+        synchronized (secrets) {
+            secrets.remove(secret);
+            secrets.addFirst(secret);
+            while (secrets.size() > MAX_SECRETS) {
+                secrets.removeLast();
+            }
+        }
+    }
+
+    private boolean signatureMatches(String timestamp, String eventId, String payload, String signature) {
+        synchronized (secrets) {
+            for (String secret : secrets) {
+                if (HmacVerifier.verify(secret, timestamp, eventId, payload, signature, 300)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public record Control(String mode, int delayMs, String secret) {
