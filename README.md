@@ -1,5 +1,7 @@
 # HookRelay
 
+Live demo: [https://hookrelay.agustinrh.me](https://hookrelay.agustinrh.me) · OpenAPI / Swagger UI: [https://hookrelay.agustinrh.me/swagger-ui.html](https://hookrelay.agustinrh.me/swagger-ui.html)
+
 HookRelay is a reliable webhook delivery engine in the spirit of Svix and Stripe Webhooks. Producers ingest an event once. HookRelay persists it, signs every outbound request, retries transient failures, and parks exhausted deliveries in a dead-letter queue.
 
 The repository contains the delivery API, a background worker, a controllable demo receiver, a recruiter dashboard, observability assets, load and chaos scripts, and Kubernetes manifests for a small k3s node.
@@ -116,9 +118,9 @@ Measured on the k3s node on 23 Dec 2026 with `k6 run loadtest/k6.js` against the
 
 ```
 accepted events: 1201
-achieved rate: 19.87 req/s
+achieved rate: 19.94 req/s
 http_req_failed: 0.00%
-http_req_duration: p95 23.83 ms, p99 35.62 ms
+http_req_duration: p95 20.99 ms, p99 30.81 ms
 deliveries: 1201 SUCCEEDED, 0 DLQ, 0 lost
 ```
 
